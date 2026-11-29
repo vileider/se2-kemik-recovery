@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Version>0.1.0</Version>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Krafs.Publicizer" Version="2.3.0" PrivateAssets="all" />
+    <Publicize Include="SpaceEngineers2;Game2.Simulation;Game2.Game" IncludeVirtualMembers="false" />
+    <Reference Include="SpaceEngineers2;Game2.Game;Game2.Simulation;VRage.Core;VRage.Core.Game;VRage.DCS;VRage.Library;VRage.Multiplayer">
+      <HintPath>$(SE2Bin)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony"><HintPath>$(HarmonyPath)</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>
