@@ -39,7 +39,7 @@ public sealed class Plugin : IPlugin, IDisposable
             Missions.Install(harmony, runtime);
             harmony.Patch(AccessTools.Method(runtime, "CheckCommand"), transpiler: new HarmonyMethod(typeof(Plugin), nameof(LocalCommands)));
             installed = true;
-            Log("Ready. Use unlock list, unlock <station or mission>, or complete vallation status.");
+            Log("Ready (0.3.0). Use unlock list, completer list, or completer <mission name> status.");
         }
         catch (Exception ex)
         {
@@ -59,19 +59,16 @@ public sealed class Plugin : IPlugin, IDisposable
     private static void Dispatch(GameAppComponent app, string command)
     {
         var words = command.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
-        bool vallation = words.Length >= 2 && words[0].Equals("complete", StringComparison.OrdinalIgnoreCase)
-            && words[1].Equals("vallation", StringComparison.OrdinalIgnoreCase);
-        if (!vallation && (words.Length == 0 || !words[0].Equals("unlock", StringComparison.OrdinalIgnoreCase)))
+        var verb = words.FirstOrDefault()?.ToLowerInvariant();
+        if (verb is not ("unlock" or "completer" or "complete"))
         {
             forward.Invoke(null, BindingFlags.DoNotWrapExceptions, null, new object[] { app, command }, null);
             return;
         }
         try
         {
-            if (!vallation) Recovery.Run(app.ServerSession, string.Join(" ", words.Skip(1)));
-            else if (words.Length == 3 && words[2].Equals("all", StringComparison.OrdinalIgnoreCase)) Vallation.Run(app.ServerSession, true);
-            else if (words.Length == 3 && words[2].Equals("status", StringComparison.OrdinalIgnoreCase)) Vallation.Run(app.ServerSession, false);
-            else Log("Use complete vallation status or complete vallation all.");
+            if (verb == "unlock") Recovery.Run(app.ServerSession, string.Join(" ", words.Skip(1)));
+            else Completion.Run(app.ServerSession, words);
         }
         catch (Exception ex)
         {

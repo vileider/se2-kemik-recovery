@@ -1,6 +1,6 @@
 # SE2 Mission Recovery
 
-An AMP console command for a Y51 dedicated Space Engineers 2 world. An operator can open one registered station or make one generated mission available to the players in the world. The plugin reads station and mission names from the running game.
+An AMP console plugin for a Y51 dedicated Space Engineers 2 world. An operator can open a station, make a contract available, or record one mission as completed for everyone. The plugin reads the targets from the loaded world.
 
 ## Install
 
@@ -17,12 +17,14 @@ In the existing SE2 instance, add `https://github.com/vileider/se2-kemik-recover
 | `unlock <exact mission title>` | Makes this mission available at its terminal. The players can accept it and play normally. |
 | `unlock mission <number>` | Selects a single contract by the ID shown by the list. |
 | `unlock station <name>` | Selects the station explicitly when names overlap. |
-| `complete vallation status` | Reports how many saved player identities have the Vallation flight contract completed and the shared tutorial objective state. |
-| `complete vallation all` | Repairs that single flight contract for every current world player, marks its tutorial arrival step completed and requests a durable world save. |
+| `completer list [text]` | Lists generated contracts and shared scenario objectives. An optional filter searches English and Polish names, identifiers and aliases. |
+| `completer <mission name> status` | Shows completion counts and relevant HUD objective states for one target. |
+| `completer <mission name> all` | Records one contract as completed for every saved player, including offline players, or completes one active shared scenario objective. Verifies the result and requests a durable save. |
+| `completer mission <number> all` | Selects a contract by its listed world-specific ID when titles overlap. A shared objective can be selected with its listed `objective <id>` key. |
 
-Enter one target per command. Reopen the station terminal or travel map after a change. An ambiguous title prints the matching command IDs. Contract numbers belong to the particular world. The game still handles contract acceptance, completion and rewards.
+Enter one target per command in the SE2 instance console. To complete the flight shown on a Polish HUD, enter `completer Dostań się do Vallation Station all`. Another example is `completer Bulk Delivery - Cobalt and Copper status`. Quotes around a multi-word name are optional. An ambiguous title prints the matching IDs before any change. The shorter `complete vallation all` and `complete vallation status` commands remain supported.
 
-The explicit Vallation completion command requires faction or individual contract storage. It uses the flight definition and tutorial text identifiers to identify the objective regardless of its numeric contract ID. This administrative correction does not issue credits or items. It reports success after verifying the completion records and saving the world. Players already present in the save are included even while offline.
+A completion is an administrative correction to the world's contract history and active HUD objectives. It grants no credits or items and does not replay the mission's scripted events. Repeatable contracts have no permanent completion. The console prints `verified and saved` after the game confirms the save. Repeating the command retains a single completion entry. For Vallation the plugin also identifies the separate shared arrival objective by its game identifiers.
 
 The station command uses the game's sector transition and discovery methods, then reports the number of identities with jump discovery and the result of the save. Opening a previously closed sector can trigger its normal first-stage events.
 

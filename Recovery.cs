@@ -8,7 +8,6 @@ using Keen.Game2.Simulation.GameSystems.FastTravel;
 using Keen.VRage.Core.Game.Data;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.DCS.Components;
-using Keen.VRage.Library.Localization;
 using Keen.VRage.Multiplayer;
 
 namespace KemikRecovery;
@@ -39,8 +38,7 @@ internal static class Recovery
         foreach (var id in contracts.GetContractIds())
         {
             var data = contracts.GetContractData(id);
-            string label = data.Definition.Title.ToString();
-            try { label = data.Definition.Title.EvaluateText() ?? label; } catch (InvalidOperationException) { }
+            string label = MissionTitles.Display(data.Definition.Title);
             targets.Add(new Target(label, "mission " + id, data.Definition.DebugNameShort, apply => Missions.Open(contracts, id, apply)));
         }
         if (Same(query, "list") || query.StartsWith("list ", StringComparison.OrdinalIgnoreCase))
