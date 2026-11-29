@@ -17,8 +17,12 @@ In the existing SE2 instance, add `https://github.com/vileider/se2-kemik-recover
 | `unlock <exact mission title>` | Makes this mission available at its terminal. The players can accept it and play normally. |
 | `unlock mission <number>` | Selects a single contract by the ID shown by the list. |
 | `unlock station <name>` | Selects the station explicitly when names overlap. |
+| `complete vallation status` | Reports how many saved player identities have the Vallation flight contract completed and the shared tutorial objective state. |
+| `complete vallation all` | Repairs that single flight contract for every current world player, marks its tutorial arrival step completed and requests a durable world save. |
 
 Enter one target per command. Reopen the station terminal or travel map after a change. An ambiguous title prints the matching command IDs. Contract numbers belong to the particular world. The game still handles contract acceptance, completion and rewards.
+
+The explicit Vallation completion command requires faction or individual contract storage. It uses the flight definition and tutorial text identifiers to identify the objective regardless of its numeric contract ID. This administrative correction does not issue credits or items. It reports success after verifying the completion records and saving the world. Players already present in the save are included even while offline.
 
 The station command uses the game's sector transition and discovery methods, then reports the number of identities with jump discovery and the result of the save. Opening a previously closed sector can trigger its normal first-stage events.
 

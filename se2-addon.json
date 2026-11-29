@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "name": "SE2 Mission Recovery",
-  "version": "0.1.0",
-  "dll": "dist/0.1.0/KemikRecovery.dll",
-  "sha256": "179d8bc91fc736809966a4523b2be6e2927c6a5ab1beaad43a1c9e3c38bfb38c"
+  "version": "0.2.0",
+  "dll": "dist/0.2.0/KemikRecovery.dll",
+  "sha256": "a4d052d6bea845ddcd04d4b74f6320a1f33abd6894e8f64ffadd7a0e7933760e"
 }
