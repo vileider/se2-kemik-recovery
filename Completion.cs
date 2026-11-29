@@ -6,7 +6,6 @@ using Keen.Game2.Simulation.GameSystems.Contracts;
 using Keen.Game2.Simulation.GameSystems.Encounters;
 using Keen.Game2.Simulation.GameSystems.Missions;
 using Keen.Game2.Simulation.GameSystems.Missions.Objectives.Core;
-using Keen.Game2.Simulation.GameSystems.Ownership;
 using Keen.VRage.Core.Game.Systems;
 using Keen.VRage.DCS.Components;
 
@@ -134,53 +133,39 @@ internal static class Completion
             ?.Invoke(null, null)?.ToString();
         if (mode is not ("Faction" or "Own" or "Shared")) throw new InvalidOperationException("Unknown contract storage mode.");
         bool shared = mode == "Shared";
-        ContractPerPlayerData Record(IdentityId p) => shared ? storage.GetSharedData() : storage.GetPlayerData(p);
-        PlayerContractsStateModel Model(IdentityId p) => contracts.GetContractsStateFor(p);
-        bool Completed(IdentityId p) => Record(p).CompletedContracts.Contains(id) && Model(p).CompletedContracts.Contains(id);
+        // Resolve every model before changing a shared record: a newly constructed model copies that record.
+        var entries = players.Select(p =>
+        {
+            var own = storage.GetPlayerData(p);
+            var record = shared ? storage.GetSharedData() : own;
+            var model = contracts.GetContractsStateFor(p);
+            var saved = new ContractEntries<ContractPerPlayerData.FailedContract>(record.CompletedContracts,
+                record.AcceptedContracts, record.FinishedContracts, record.FailedContracts, f => f.Contract, own.FocusedContracts);
+            var live = new ContractEntries<PlayerContractsStateModel.FailedContract>(model.CompletedContracts,
+                model.AcceptedContracts, model.FinishedContracts, model.FailedContracts, f => f.Contract, model.FocusedContracts);
+            return (Saved: saved, Live: live);
+        }).ToArray();
+        var counts = entries.Select(e => (Saved: e.Saved.Read(id), Live: e.Live.Read(id))).ToArray();
+        int completed = counts.Count(c => c.Saved.Completed > 0 && c.Live.Completed > 0);
+        int mismatches = counts.Count(c => c.Saved != c.Live);
         var key = $"mission {id} ({label})";
-        Plugin.Log($"{key}: completed={players.Count(Completed)}/{players.Length}, repeatable={repeatable}.");
+        Plugin.Log($"{key}: completed={completed}/{players.Length}, mismatched records={mismatches}/{players.Length}, repeatable={repeatable}.");
         foreach (var objective in objectives) Plugin.Log($"HUD {objective.Id}: {objective.State}.");
         if (!apply) return;
         if (repeatable) throw new InvalidOperationException("A repeatable contract cannot be permanently completed.");
         if (contracts._contractPendingRemoval.ContainsKey(id)) throw new InvalidOperationException("This contract is being removed.");
         CheckObjectives(objectives);
 
-        // Warm all replicated models and compare them with the save before the first write.
-        foreach (var p in players)
+        foreach (var entry in entries)
         {
-            var model = Model(p);
-            var record = Record(p);
-            if (model.CompletedContracts.Contains(id) != record.CompletedContracts.Contains(id)
-                || model.AcceptedContracts.Contains(id) != record.AcceptedContracts.Contains(id)
-                || model.FinishedContracts.Contains(id) != record.FinishedContracts.Contains(id)
-                || model.FailedContracts.Any(f => f.Contract == id) != record.FailedContracts.Any(f => f.Contract == id)
-                || model.FocusedContracts.Contains(id) != storage.GetPlayerData(p).FocusedContracts.Contains(id))
-                throw new InvalidOperationException("The saved and replicated records disagree. No changes applied.");
+            entry.Saved.Complete(id);
+            entry.Live.Complete(id);
         }
-        // Each native operation changes shared storage once and updates the selected player models.
-        var focused = players.Where(p => Model(p).FocusedContracts.Contains(id)).ToArray();
-        var accepted = players.Where(p => Model(p).AcceptedContracts.Contains(id)).ToArray();
-        var finished = players.Where(p => Model(p).FinishedContracts.Contains(id)).ToArray();
-        var failed = players.Where(p => Model(p).FailedContracts.Any(f => f.Contract == id)).ToArray();
-        var missing = players.Where(p => !Model(p).CompletedContracts.Contains(id)).ToArray();
-        if (focused.Length > 0) storage.RemoveFocused(focused, id);
-        if (accepted.Length > 0) storage.RemoveAccepted(accepted, id);
-        if (finished.Length > 0) storage.RemoveFinished(finished, id);
-        if (failed.Length > 0) storage.RemoveFailed(failed, id);
-        if (missing.Length > 0) storage.AddCompleted(missing, id);
-        SetObjectives(mission, objectives);
-        int done = players.Count(Completed);
-        bool clean = players.All(p =>
-        {
-            var model = Model(p);
-            var record = Record(p);
-            return !model.AcceptedContracts.Contains(id) && !record.AcceptedContracts.Contains(id)
-                && !model.FinishedContracts.Contains(id) && !record.FinishedContracts.Contains(id)
-                && !model.FailedContracts.Any(f => f.Contract == id) && !record.FailedContracts.Any(f => f.Contract == id)
-                && !model.FocusedContracts.Contains(id) && !storage.GetPlayerData(p).FocusedContracts.Contains(id);
-        });
+        int done = entries.Count(e => e.Saved.Read(id) == ContractCounts.Done && e.Live.Read(id) == ContractCounts.Done);
+        if (done == players.Length) SetObjectives(mission, objectives);
         Plugin.Log($"{key}: completed={done}/{players.Length}.");
-        Save(key, clean && done == players.Length && objectives.All(o => o.State == MissionObjectiveState.Completed));
+        foreach (var objective in objectives) Plugin.Log($"HUD {objective.Id}: {objective.State}.");
+        Save(key, done == players.Length && objectives.All(o => o.State == MissionObjectiveState.Completed));
     }
 
     private static void Save(string key, bool ready) => Plugin.Save(ok =>

@@ -28,6 +28,8 @@ A completion is an administrative correction to the world's contract history and
 
 The station command uses the game's sector transition and discovery methods, then reports the number of identities with jump discovery and the result of the save. Opening a previously closed sector can trigger its normal first-stage events.
 
+`completer <name> status` reports how many players have different saved and live entries for the selected mission. With `all`, the plugin removes stale or duplicate entries for that mission and checks both copies for every player before completing the shared HUD objective.
+
 Mission availability is a per-world override enforced by the server while this plugin is loaded. It is stored in `mission-recovery.json` alongside the world's files. Keep it with the world when copying a save. The override matches both the contract instance ID and its definition. A player who has already collected that contract's reward retains their completion history.
 
 ## Build

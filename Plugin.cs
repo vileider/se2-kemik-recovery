@@ -39,7 +39,8 @@ public sealed class Plugin : IPlugin, IDisposable
             Missions.Install(harmony, runtime);
             harmony.Patch(AccessTools.Method(runtime, "CheckCommand"), transpiler: new HarmonyMethod(typeof(Plugin), nameof(LocalCommands)));
             installed = true;
-            Log("Ready (0.3.0). Use unlock list, completer list, or completer <mission name> status.");
+            var version = typeof(Plugin).Assembly.GetName().Version.ToString(3);
+            Log($"Ready ({version}). Use unlock list, completer list, or completer <mission name> status.");
         }
         catch (Exception ex)
         {
